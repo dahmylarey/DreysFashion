@@ -12,6 +12,42 @@
     position: relative;
 }
 
+/* Topbar and main layout adjustments: align topbar and main content with left sidebar (240px) */
+.topbar {
+    position: fixed;
+    top: 0;
+    left: 240px; /* sits to the right of the sidebar */
+    right: 0;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    z-index: 950;
+    background: linear-gradient(90deg, #052a5c 0%, #3a0647 100%);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(2,6,23,0.12);
+}
+
+.main-wrapper {
+    margin-top: 64px;
+    margin-left: 240px; /* leave space for the sidebar */
+    transition: margin-left 0.22s ease, margin-top 0.12s ease;
+}
+
+/* Responsive: on smaller screens sidebar becomes a drawer; topbar spans full width */
+@media (max-width: 992px) {
+    .topbar {
+        left: 0;
+    }
+
+    .main-wrapper {
+        margin-left: 0;
+    }
+
+    .topbar-search .form-control {
+        max-width: 260px;
+    }
+}
+
 .hero-content {
     max-width: 650px;
 }

@@ -1,9 +1,8 @@
-﻿using DreysFashion.web.Models;
+﻿
+using DreysFashion.web.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using System.Linq;
-using System;
 
 namespace DreysFashion.web.Data
 {
@@ -22,17 +21,12 @@ namespace DreysFashion.web.Data
 
             const string adminRole = "Admin";
 
-            // Prefer seed values from configuration but fall back to the
-            // original hard-coded email. Provide a fallback password as
-            // well — it's strongly recommended to set this via config or
-            // environment in production.
-            var adminEmail = configuration["SeedAdmin:Email"] ??
-                "oladeleoluwadamilare@gmail.com";
+            var adminEmail = configuration["SeedAdmin:Email"]
+                ?? "oladeleoluwadamilare@gmail.com";
 
-            var adminPassword = configuration["SeedAdmin:Password"] ??
-                "ChangeMe@123!";
+            var adminPassword = configuration["SeedAdmin:Password"];
 
-            // Ensure Admin role exists.
+            // 1. Ensure the Admin role exists.
             if (!await roleManager.RoleExistsAsync(adminRole))
             {
                 var roleResult = await roleManager.CreateAsync(
@@ -40,87 +34,67 @@ namespace DreysFashion.web.Data
 
                 if (!roleResult.Succeeded)
                 {
-                    var errors = string.Join(", ", roleResult.Errors.Select(e => e.Description));
-                    throw new InvalidOperationException($"Unable to create role '{adminRole}': {errors}");
+                    throw new InvalidOperationException(
+                        "Unable to create Admin role: " +
+                        string.Join(", ", roleResult.Errors.Select(e => e.Description)));
                 }
             }
 
-            // Try to find a user that already has the seeded email.
+            // 2. Find the configured Admin account.
             var adminUser = await userManager.FindByEmailAsync(adminEmail);
 
-            // If no user with the seeded email exists, try to find any user
-            // that is already in the Admin role and update its email.
+            // 3. If not found, use an existing Admin account.
             if (adminUser == null)
             {
-                var adminsInRole = await userManager.GetUsersInRoleAsync(adminRole);
-                var existingAdmin = adminsInRole.FirstOrDefault();
+                var existingAdmins =
+                    await userManager.GetUsersInRoleAsync(adminRole);
 
-                if (existingAdmin != null)
-                {
-                    existingAdmin.Email = adminEmail;
-                    existingAdmin.UserName = adminEmail;
-                    existingAdmin.EmailConfirmed = true;
-
-                    var updateResult = await userManager.UpdateAsync(existingAdmin);
-                    if (!updateResult.Succeeded)
-                    {
-                        var errors = string.Join(", ", updateResult.Errors.Select(e => e.Description));
-                        throw new InvalidOperationException($"Unable to update existing admin email: {errors}");
-                    }
-
-                    adminUser = existingAdmin;
-                }
+                adminUser = existingAdmins.FirstOrDefault();
             }
 
-            // If still not found, create a new admin user with the seeded email
-            // and a password (from config or the fallback). The caller should
-            // override the password via configuration for production.
+            // 4. Create an Admin account only if none exists.
             if (adminUser == null)
             {
-                var newUser = new ApplicationUser
+                if (string.IsNullOrWhiteSpace(adminPassword))
+                {
+                    throw new InvalidOperationException(
+                        "SeedAdmin:Password must be configured before creating an Admin account.");
+                }
+
+                adminUser = new ApplicationUser
                 {
                     UserName = adminEmail,
                     Email = adminEmail,
                     EmailConfirmed = true
                 };
 
-                var createResult = await userManager.CreateAsync(newUser, adminPassword);
+                var createResult = await userManager.CreateAsync(
+                    adminUser, adminPassword);
+
                 if (!createResult.Succeeded)
                 {
-                    var errors = string.Join(", ", createResult.Errors.Select(e => e.Description));
-                    throw new InvalidOperationException($"Unable to create admin user: {errors}");
+                    throw new InvalidOperationException(
+                        "Unable to create Admin account: " +
+                        string.Join(", ", createResult.Errors.Select(e => e.Description)));
                 }
-
-                adminUser = newUser;
             }
 
-            // Ensure the admin user has the Admin role.
+            // 5. Ensure the account has the Admin role.
             if (!await userManager.IsInRoleAsync(adminUser, adminRole))
             {
-                var addRoleResult = await userManager.AddToRoleAsync(adminUser, adminRole);
+                var addRoleResult = await userManager.AddToRoleAsync(
+                    adminUser, adminRole);
+
                 if (!addRoleResult.Succeeded)
                 {
-                    var errors = string.Join(", ", addRoleResult.Errors.Select(e => e.Description));
-                    throw new InvalidOperationException($"Unable to assign Admin role: {errors}");
+                    throw new InvalidOperationException(
+                        "Unable to assign Admin role: " +
+                        string.Join(", ", addRoleResult.Errors.Select(e => e.Description)));
                 }
             }
 
-            // Optionally ensure the admin user has the configured password.
-            // If the account was created above we already set the password.
-            // If we updated an existing account, reset its password to the
-            // configured value so the seed is deterministic.
-            var hasPassword = await userManager.HasPasswordAsync(adminUser);
-            if (hasPassword)
-            {
-                // Reset password to the configured one to ensure seed state.
-                var token = await userManager.GeneratePasswordResetTokenAsync(adminUser);
-                var resetResult = await userManager.ResetPasswordAsync(adminUser, token, adminPassword);
-                if (!resetResult.Succeeded)
-                {
-                    var errors = string.Join(", ", resetResult.Errors.Select(e => e.Description));
-                    throw new InvalidOperationException($"Unable to reset admin password: {errors}");
-                }
-            }
+            // IMPORTANT:
+            // Existing Admin passwords are never reset by this seeder.
         }
     }
 }

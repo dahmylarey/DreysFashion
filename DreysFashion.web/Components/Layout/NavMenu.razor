@@ -29,7 +29,7 @@
                 @if (isAdmin)
                 {
                     <li class="nav-item">
-                        <NavLink class="nav-link text-white" href="/admin">
+                        <NavLink class="nav-link text-white" href="/admin" @onclick="CloseNavbar">
                             <i class="fas fa-tachometer-alt me-1"></i>
                             Dashboard
                         </NavLink>
@@ -38,7 +38,7 @@
 
                 <!-- Home -->
                 <li class="nav-item">
-                    <NavLink class="nav-link text-white" href="/" Match="NavLinkMatch.All">
+                    <NavLink class="nav-link text-white" href="/" Match="NavLinkMatch.All" @onclick="CloseNavbar">
                         <i class="fas fa-home me-1"></i>
                         Home
                     </NavLink>
@@ -46,7 +46,7 @@
 
                 <!-- Shop -->
                 <li class="nav-item">
-                    <NavLink class="nav-link text-white" href="/shop">
+                    <NavLink class="nav-link text-white" href="/shop" @onclick="CloseNavbar">
                         <i class="fas fa-store me-1"></i>
                         Shop
                     </NavLink>
@@ -54,7 +54,7 @@
 
                 <!-- My Orders -->
                 <li class="nav-item">
-                    <NavLink class="nav-link text-white" href="/my-orders">
+                    <NavLink class="nav-link text-white" href="/my-orders" @onclick="CloseNavbar">
                         <i class="fas fa-box me-1"></i>
                         My Orders
                     </NavLink>
@@ -70,13 +70,13 @@
                     {
                         <ul class="dropdown-menu dropdown-menu-end show">
                             <li>
-                                <NavLink class="dropdown-item" href="/my-measurements">
+                                <NavLink class="dropdown-item" href="/my-measurements" @onclick="CloseNavbar">
                                     <i class="bi bi-rulers me-1"></i>
                                     My Measurements
                                 </NavLink>
                             </li>
                             <li>
-                                <NavLink class="dropdown-item" href="/my-tailoring-requests">
+                                <NavLink class="dropdown-item" href="/my-tailoring-requests" @onclick="CloseNavbar">
                                     <i class="bi bi-list-check me-1"></i>
                                     My Tailoring Requests
                                 </NavLink>
@@ -87,7 +87,7 @@
 
                 <!-- My Account -->
                 <li class="nav-item">
-                    <NavLink class="nav-link text-white" href="/account">
+                    <NavLink class="nav-link text-white" href="/account" @onclick="CloseNavbar">
                         <i class="fas fa-user me-1"></i>
                         My Account
                     </NavLink>
@@ -103,7 +103,7 @@
  *@
                 <!-- Cart with Badge -->
                 <li class="nav-item ms-3">
-                    <a class="nav-link position-relative text-white" href="/cart">
+                    <a class="nav-link position-relative text-white" href="/cart" @onclick="CloseNavbar">
                         <i class="fas fa-shopping-cart"></i>
                         @if (cartItemCount > 0)
                         {
@@ -140,6 +140,12 @@
         navbarOpen = !navbarOpen;
     }
 
+    private void CloseNavbar()
+    {
+        navbarOpen = false;
+        tailoringDropdownOpen = false;
+    }
+
     private void ToggleTailoringDropdown()
     {
         tailoringDropdownOpen = !tailoringDropdownOpen;
@@ -159,6 +165,7 @@
                 // Navigate to shop page with search query
                 NavigationManager.NavigateTo("/shop");
                 searchQuery = "";
+                CloseNavbar();
             }
             catch
             {
@@ -189,5 +196,4 @@
     {
         CartService.CartChanged -= OnCartChanged;
     }
-}
 }

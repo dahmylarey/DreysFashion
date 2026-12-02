@@ -14,9 +14,23 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
+//builder.Services.AddDbContext<ApplicationDbContext>(options =>
+//    options.UseSqlServer(
+//        builder.Configuration.GetConnectionString("DefaultConnection")));
+
+
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(
-        builder.Configuration.GetConnectionString("DefaultConnection")));
+        builder.Configuration.GetConnectionString("DefaultConnection"),
+        sqlOptions =>
+        {
+            // Retry temporary Azure SQL connection failures.
+            sqlOptions.EnableRetryOnFailure(
+                maxRetryCount: 5,
+                maxRetryDelay: TimeSpan.FromSeconds(10),
+                errorNumbersToAdd: null);
+        }));
+
 
 // Register ASP.NET Core Identity.
 builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
@@ -54,10 +68,35 @@ builder.Services.AddHttpClient<IPaymentService, PaystackPaymentService>();
 
 var app = builder.Build();
 
+//using (var scope = app.Services.CreateScope())
+//{
+//    await IdentitySeeder.SeedAsync(scope.ServiceProvider);
+//}
+
+
 using (var scope = app.Services.CreateScope())
 {
-    await IdentitySeeder.SeedAsync(scope.ServiceProvider);
+    var retryCount = 5;
+
+    for (var attempt = 1; attempt <= retryCount; attempt++)
+    {
+        try
+        {
+            await IdentitySeeder.SeedAsync(scope.ServiceProvider);
+            break;
+        }
+        catch (Microsoft.Data.SqlClient.SqlException ex)
+            when (attempt < retryCount)
+        {
+            Console.WriteLine(
+                $"Database connection failed during seeding. " +
+                $"Retry {attempt} of {retryCount}. Error: {ex.Message}");
+
+            await Task.Delay(TimeSpan.FromSeconds(10));
+        }
+    }
 }
+
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
